@@ -1,0 +1,3 @@
+/system_ext	ext4	system_ext		flags=display="System_EXT"
+
+/cust_image	emmc	/dev/block/bootdevice/by-name/cust	flags=display="Cust Image";backup=1;flashimg=1

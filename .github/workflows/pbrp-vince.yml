@@ -1,0 +1,84 @@
+name: PBRP vince
+
+on:
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    steps:
+      - name: Free disk space and add swap
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo docker image prune -af
+          sudo fallocate -l 8G /swap-pbrp
+          sudo chmod 600 /swap-pbrp
+          sudo mkswap /swap-pbrp
+          sudo swapon /swap-pbrp
+          df -h
+
+      - name: Checkout device tree
+        uses: actions/checkout@v5
+        with:
+          path: device-tree-src
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl zip unzip cpio rsync make bc bison flex gperf gawk \
+            python3 libxml2-utils xsltproc libssl-dev build-essential libncurses5 \
+            zlib1g-dev lib32z1-dev libc6-dev-i386
+          sudo curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+          sudo chmod a+x /usr/local/bin/repo
+
+      - name: Sync PBRP source
+        run: |
+          git config --global user.name "builder"
+          git config --global user.email "builder@users.noreply.github.com"
+          git config --global color.ui false
+          mkdir pbrp && cd pbrp
+          repo init --depth=1 -u https://github.com/PitchBlackRecoveryProject/manifest_pb.git -b android-12.1
+          repo sync -c -j8 --force-sync --no-clone-bundle --no-tags --optimized-fetch --prune
+          df -h
+
+      - name: Add device tree
+        run: |
+          mkdir -p pbrp/device/xiaomi/Mi8953
+          rsync -a --exclude=.git --exclude=.github --exclude=patches --exclude=/pbrp \
+            device-tree-src/ pbrp/device/xiaomi/Mi8953/
+          test -s pbrp/device/xiaomi/Mi8953/prebuilt/Image.gz-dtb
+          python3 device-tree-src/patches/super-detect.py pbrp/bootable/recovery
+
+      - name: Build
+        run: |
+          set +e
+          cd pbrp
+          mkdir -p logs
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export LC_ALL=C
+          . build/envsetup.sh
+          lunch pb_Mi8953-eng || exit 1
+          mka pbrp 2>&1 | tee logs/build.txt
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: build-log
+          path: pbrp/logs/build.txt
+          if-no-files-found: ignore
+
+      - name: Upload recovery
+        uses: actions/upload-artifact@v6
+        with:
+          name: PBRP-Mi8953
+          path: |
+            pbrp/out/target/product/Mi8953/recovery.img
+            pbrp/out/target/product/Mi8953/PBRP-*.zip
+          if-no-files-found: error
