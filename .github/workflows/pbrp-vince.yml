@@ -75,10 +75,8 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload recovery.img
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: PBRP-Mi8953
-          path: |
-            pbrp/out/target/product/Mi8953/PBRP-recovery.img
+          path: pbrp/out/target/product/Mi8953/recovery.img
+          archive: false
           if-no-files-found: error
-          
