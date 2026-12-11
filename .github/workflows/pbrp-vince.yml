@@ -74,11 +74,11 @@ jobs:
           path: pbrp/logs/build.txt
           if-no-files-found: ignore
 
-      - name: Upload recovery
+      - name: Upload recovery.img
         uses: actions/upload-artifact@v6
         with:
           name: PBRP-Mi8953
           path: |
-            pbrp/out/target/product/Mi8953/recovery.img
-            pbrp/out/target/product/Mi8953/PBRP-*.zip
+            pbrp/out/target/product/Mi8953/PBRP-recovery.img
           if-no-files-found: error
+          
