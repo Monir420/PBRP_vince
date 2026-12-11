@@ -134,3 +134,9 @@ BUILD_BROKEN_MISSING_REQUIRED_MODULES := true
 
 # PBRP flashlight (vince)
 PB_TORCH_PATH := "/sys/class/leds/led:torch_0"
+
+# CPU temperature
+TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone11/temp
+
+# Double tap to wake
+BOARD_KERNEL_CMDLINE += dt2w=1
